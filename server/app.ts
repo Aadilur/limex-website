@@ -2,6 +2,7 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import multipart from "@fastify/multipart";
 import Fastify from "fastify";
+import type { FastifyServerFactory } from "fastify";
 import { ZodError } from "zod";
 
 import { env } from "./config/env.js";
@@ -47,13 +48,14 @@ import { BrandingService } from "./modules/branding/application/branding.service
 import { PrismaBrandingRepository } from "./modules/branding/infrastructure/prisma-branding.repository.js";
 import { brandingRoutes } from "./modules/branding/interface/http/branding.routes.js";
 
-export async function buildApp() {
+export async function buildApp(options: { serverFactory?: FastifyServerFactory } = {}) {
   const app = Fastify({
     logger: env.NODE_ENV !== "test",
     // The production gateway forwards the original client address in
     // X-Forwarded-For; use it so per-IP limits do not throttle every visitor
     // behind the gateway as one client.
     trustProxy: true,
+    ...(options.serverFactory ? { serverFactory: options.serverFactory } : {}),
   });
   const apiWriteLimiter = createRateLimiter({
     limit: 180,

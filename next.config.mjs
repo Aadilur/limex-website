@@ -18,6 +18,8 @@ const nextConfig = {
     return config;
   },
   async rewrites() {
+    if (process.env.HOSTINGER_SINGLE_PROCESS === "1") return [];
+
     const backendPort = process.env.BACKEND_PORT ?? "4000";
 
     return [

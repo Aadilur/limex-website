@@ -16,6 +16,12 @@
     "start:frontend": "next start --hostname 127.0.0.1 --port 3000",
     "start:backend": "node dist/server/index.js",
     "start:gateway": "node scripts/gateway.mjs",
+    "hostinger:build": "HOSTINGER_SINGLE_PROCESS=1 npm run build",
+    "hostinger:start": "node hostinger/start.mjs",
+    "hostinger:package": "node hostinger/package.mjs",
+    "hostinger:storage-check": "node hostinger/storage-check.mjs",
+    "hostinger:export-db": "node hostinger/export-database.mjs",
+    "hostinger:export-media": "node hostinger/export-media.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
@@ -25,7 +31,8 @@
     "db:import-blogs": "tsx scripts/import-menu-blogs.ts",
     "db:sync-menu-services": "tsx scripts/sync-menu-services.ts",
     "db:upgrade-tools": "tsx scripts/upgrade-business-tools-content.ts",
-    "test:tools": "node --import tsx --test scripts/business-tools.test.ts"
+    "test:tools": "node --import tsx --test scripts/business-tools.test.ts",
+    "test:hostinger": "node --import tsx --test hostinger/*.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1124.0",

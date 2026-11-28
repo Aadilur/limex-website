@@ -6,8 +6,15 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 
 import { env } from "../../config/env.js";
+import {
+  deleteLocalObject,
+  getLocalObject,
+  resolveLocalStorageRoot,
+  uploadLocalObject,
+} from "./local-object-storage.js";
 
 export const MAX_TEAM_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_LANDING_LOGO_BYTES = 5 * 1024 * 1024;
@@ -87,6 +94,11 @@ const storageClient = storageConfig
     })
   : null;
 
+const localStorageRoot =
+  env.STORAGE_DRIVER === "local"
+    ? resolveLocalStorageRoot(env.HOSTINGER_STORAGE_DIR)
+    : null;
+
 function requireStorage() {
   if (!storageConfig || !storageClient) throw new StorageConfigurationError();
   return { config: storageConfig, client: storageClient };
@@ -156,6 +168,11 @@ export async function uploadStoredObject(
   image: ImageUpload | BrandLogoUpload,
   options?: { cacheControl?: string },
 ) {
+  if (localStorageRoot) {
+    await uploadLocalObject(localStorageRoot, key, image.body);
+    return;
+  }
+
   const { config, client } = requireStorage();
 
   await client.send(
@@ -171,6 +188,24 @@ export async function uploadStoredObject(
 }
 
 export async function getStoredObject(key: string) {
+  if (localStorageRoot) {
+    const stored = await getLocalObject(localStorageRoot, key);
+    if (!stored) return null;
+    const extension = path.extname(key).toLowerCase();
+    const contentType = {
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".png": "image/png",
+      ".webp": "image/webp",
+      ".svg": "image/svg+xml",
+    }[extension] ?? "application/octet-stream";
+    return {
+      body: stored.body,
+      contentType,
+      contentLength: stored.contentLength,
+    };
+  }
+
   const { config, client } = requireStorage();
 
   try {
@@ -200,6 +235,7 @@ export async function getStoredObject(key: string) {
 }
 
 export async function signStoredObject(key: string) {
+  if (env.STORAGE_DRIVER === "local") return null;
   if (!key || !storageConfig || !storageClient) return null;
 
   try {
@@ -216,6 +252,11 @@ export async function signStoredObject(key: string) {
 
 export async function deleteStoredObject(key: string | null) {
   if (!key) return;
+
+  if (localStorageRoot) {
+    await deleteLocalObject(localStorageRoot, key);
+    return;
+  }
 
   const { config, client } = requireStorage();
   await client.send(
